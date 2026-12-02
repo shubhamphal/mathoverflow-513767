@@ -1,0 +1,391 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage[margin=1.1in]{geometry}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\emergencystretch}{1.5em}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Alt}{\mathrm{Alt}}
+\newcommand{\Altfin}{\mathrm{Alt}_{\mathrm{fin}}}
+\newcommand{\Sym}{\mathrm{Sym}}
+\newcommand{\Aut}{\mathrm{Aut}}
+\newcommand{\supp}{\mathrm{supp}}
+\newcommand{\lcode}[1]{\texttt{#1}}
+\newcommand{\leandecl}[2]{\lcode{#1} (line~#2)}
+
+\title[Residually Finite Groups Without Residually Finite JNVN Quotients]{A Finitely Generated Residually Finite Group with No Residually Finite Just Non-Virtually-Nilpotent Quotient}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+\date{December 2026}
+
+\subjclass[2020]{Primary 20E26, 20F18; Secondary 20E07, 20B07}
+\keywords{Residually finite groups, virtually nilpotent groups, just-non-P groups, B.~H.~Neumann groups, finitary alternating group, Lean 4 formalization}
+
+\begin{document}
+
+\begin{abstract}
+A group $Q$ is called \emph{just non-virtually-nilpotent} (JNVN) if $Q$ is not virtually nilpotent whereas every proper quotient $Q / M$ ($1 \ne M \trianglelefteq Q$) is virtually nilpotent.
+Answering MathOverflow question~513767 in the negative, we show that a finitely generated, residually finite, non-virtually-nilpotent group need not admit any residually finite JNVN quotient.
+Specifically, consider B.~H.~Neumann's $2$-generated subgroup $G = \langle t, s \rangle \le \prod_{k=0}^{\infty} \Alt(\Z/d_k\Z)$ with $d_k = 2k + 5$, where $t_k(x) = x + 1 \pmod{d_k}$ and $s_k = (0, 1, 2)$.
+We give a self-contained proof that $G$ contains the restricted direct sum $K = \bigoplus_{k=0}^{\infty} \Alt(\Z/d_k\Z)$, that $G / K$ is isomorphic to the permutational semidirect product $\Altfin(\Z) \rtimes \Z$, and that classifying all normal subgroups $N \trianglelefteq G$ singles out $G / K$---which contains the infinite simple group $\Altfin(\Z)$ and so fails to be residually finite---as the unique JNVN quotient of $G$.
+The disproof holds uniformly across every type universe and is formally verified in Lean~4 against Mathlib without custom axioms.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and Main Result}\label{sec:intro}
+
+Given a group-theoretic property $\mathcal{P}$ closed under quotients, a group $Q$ is said to be \emph{just non-$\mathcal{P}$} if $Q$ does not have $\mathcal{P}$ while every proper quotient $Q / M$ (for $1 \ne M \trianglelefteq Q$) has $\mathcal{P}$.
+Originating in the work of Newman~\cite{Newman1960}, McCarthy~\cite{McCarthy1968}, Wilson~\cite{Wilson1971}, and Groves~\cite{Groves1971} (see also Grigorchuk~\cite{Grigorchuk2000}, Kurdachenko--Otal--Subbotin~\cite{KOS2002}, Reid~\cite{Reid2010,Reid2012}, and Klopsch--Quick~\cite{KlopschQuick2023}), minimal non-$\mathcal{P}$ quotients reduce questions about finitely generated non-$\mathcal{P}$ groups to rigidly structured critical groups.
+
+Recall that a group $G$ is \emph{virtually nilpotent} (\leandecl{VirtuallyNilpotent}{46}) if it possesses a nilpotent subgroup $L \le G$ of finite index $[G : L] < \infty$, and \emph{just non-virtually-nilpotent} (abbreviated JNVN; \leandecl{JustNonVirtuallyNilpotent}{50}) if $G$ is not virtually nilpotent and $G / N$ is virtually nilpotent for every nontrivial normal subgroup $1 \ne N \trianglelefteq G$.
+Recall also that $G$ is \emph{residually finite} if for every $1 \ne g \in G$ there exists a finite-index subgroup $L \le G$ with $g \notin L$ (equivalently, a homomorphism $\varphi : G \to F$ to a finite group $F$ with $\varphi(g) \ne 1$).
+For any finitely generated \emph{solvable} group $G$ that is not virtually nilpotent, Groves~\cite{Groves1971} and Breuillard~\cite{Breuillard2007} showed that $G$ admits a JNVN quotient and that every such quotient is virtually metabelian, hence residually finite by P.~Hall's theorem~\cite{Hall1959}.
+In general, Zorn's lemma still produces at least one JNVN quotient of any finitely generated non-virtually-nilpotent group (compare~\cite{Breuillard2007,KlopschQuick2023}), because virtual nilpotence of a finitely generated group is witnessed by finitely many relations once the index and nilpotency class are fixed.
+
+Motivated by extending this quotient reduction beyond solvable groups, MathOverflow question~513767~\cite{MO513767} (cross-posted as Mathematics Stack Exchange question~5144915) asked: \emph{does every finitely generated, residually finite group $G$ that is not virtually nilpotent admit a residually finite JNVN quotient $G / N$?}
+
+We resolve this question in the negative using a $2$-generated diagonal subgroup of an infinite product of alternating groups of odd degree, in the classical tradition of B.~H.~Neumann~\cite{Neumann1937} (see also Segal~\cite{Segal2009}).
+
+\begin{theorem}[Disproof of MO 513767; \leandecl{mathoverflow\_\allowbreak{}513767}{2107}]\label{thm:main}
+In every universe $\mathcal{U}$, it is false that every finitely generated, residually finite group $G \in \mathcal{U}$ that is not virtually nilpotent admits a normal subgroup $N \trianglelefteq G$ such that $G / N$ is both residually finite and just non-virtually-nilpotent.
+
+Explicitly, set $d_k := 2k + 5$ for $k \in \N$, and let $G := \langle t, s \rangle \le \prod_{k=0}^{\infty} \Alt(\Z/d_k\Z)$, where $t_k(x) = x + 1 \pmod{d_k}$ and $s_k$ is the $3$-cycle $(0, 1, 2)$.
+Then $G$ is $2$-generated, residually finite, and not virtually nilpotent; $G$ contains the restricted direct sum $K := \bigoplus_{k=0}^{\infty} \Alt(\Z/d_k\Z)$ with $G / K \cong \Altfin(\Z) \rtimes \Z$; and $K$ is the unique normal subgroup $N \trianglelefteq G$ for which $G / N$ is JNVN, whereas $G / K$ is not residually finite.
+\end{theorem}
+
+\subsection*{Proof architecture}
+The proof breaks into four self-contained steps:
+\begin{enumerate}[label=\textup{\arabic*.},leftmargin=*,nosep]
+  \item \emph{Direct-sum containment.} Conjugating $s_k = (0, 1, 2)$ by $t_k$ shows that each coordinate projection $\pi_k : G \to \Alt(\Z/d_k\Z)$ is surjective.
+  Forming the commutator $c^{(k)} = [s, t^{2k+3} s t^{-(2k+3)}]$ kills all coordinates $j > k$ (by disjoint supports) while wrapping around modulo $d_k = 2k + 5$ to overlap at~$0$ in coordinate~$k$; peeling off coordinates $j < k$ by strong induction and invoking simplicity of $\Alt(d_k)$ ($d_k \ge 5$) yields $K \le G$, and every $G$-normal subgroup $M \le K$ equals $\bigoplus_{k \in I} \Alt(\Z/d_k\Z)$ for a subset $I \subseteq \N$.
+  \item \emph{Structure of $H = \Altfin(\Z) \rtimes \Z$.} In $\Sym(\Z)$, the subgroup $H = \langle t_{\Z}, s_{\Z} \rangle$ generated by the shift $t_{\Z}(z) = z + 1$ and the $3$-cycle $s_{\Z} = (0, 1, 2)$ decomposes as $A_{\Z} \rtimes \langle t_{\Z} \rangle$, where $A_{\Z} = \Altfin(\Z)$ is infinite simple.
+  Consequently, $H$ is neither residually finite nor virtually nilpotent, and every nontrivial normal subgroup $\overline{N} \trianglelefteq H$ contains $A_{\Z}$.
+  \item \emph{Two-window identification $G / K \cong H$.} By induction on the length $L$ of a word $w$ in the free group $F_2$, we compare $w(t_k, s_k)$ with $w(t_{\Z}, s_{\Z})$ on a central window around $0$ and with the pure shift $z \mapsto z + \delta(w)$ on the complementary arc away from $\{0, 1, 2\}$.
+  For $k \ge 3L + 4$ the two windows cover $\Z/d_k\Z$, showing $w(t, s) \in K \iff w(t_{\Z}, s_{\Z}) = 1$ and giving a short exact sequence $1 \to K \to G \xrightarrow{\pi_H} H \to 1$.
+  \item \emph{Normal-subgroup dichotomy in $G$.} For any $N \trianglelefteq G$, put $\overline{N} = \pi_H(N)$ and $I = \{k \in \N : \iota_k(\Alt(d_k)) \le N\}$.
+  If $\overline{N} = 1$, then either $N = K$ (so $G / N \cong H$ is not residually finite) or some $k_0 \notin I$ yields $N \subsetneq N \cdot \iota_{k_0}(\Alt(d_{k_0})) \le K$ whose quotient still surjects onto $H$ (not JNVN).
+  If $\overline{N} \ne 1$, then $A_{\Z} \le \overline{N}$; if $J = \N \setminus I$ is finite, then $G / N$ is finite-by-cyclic and hence virtually abelian (not JNVN), while if $J$ is infinite, adjoining a single factor $\iota_{k_0}(\Alt(d_{k_0}))$ ($k_0 \in J$) leaves infinitely many embedded copies of $\Alt(d_k)$ in the proper quotient (again not JNVN).
+\end{enumerate}
+
+Section~\ref{sec:neumann} carries out Step~1, Section~\ref{sec:hz} carries out Steps~2 and~3, Section~\ref{sec:classify} proves Theorem~\ref{thm:main}, and Section~\ref{sec:remarks} discusses sharpness, the open residually solvable variant, and the Lean~4 formalization.
+
+\section{The B.~H.~Neumann Group and Its Direct-Sum Radical}\label{sec:neumann}
+
+First we record a standard obstruction to virtual nilpotence that requires no structure theory beyond finite normal cores and simplicity of $\Alt(n)$ for $n \ge 5$.
+Throughout, for $k \in \N$, set $d_k := 2k + 5$ (\leandecl{deg}{353}) and identify $\Z/d_k\Z$ with $\{0, 1, \dots, d_k - 1\}$ (formalized as \lcode{Fin (2 * k + 5)}).
+
+\begin{lemma}[Embedded alternating groups forbid virtual nilpotence; \leandecl{not\_\allowbreak{}virtuallyNilpotent\_\allowbreak{}of\_\allowbreak{}injective\_\allowbreak{}alt}{129}]\label{lem:alt-not-vn}
+Let $Q$ be a group such that for every $K_0 \in \N$ there exist $k \ge K_0$ and an injective homomorphism $\varphi_k : \Alt(d_k) \hookrightarrow Q$.
+Then $Q$ is not virtually nilpotent.
+\end{lemma}
+
+\begin{proof}
+Suppose $L \le Q$ is a nilpotent subgroup of finite index, and let $N_0 := \bigcap_{q \in Q} q L q^{-1} \trianglelefteq Q$ be its normal core; then $N_0 \le L$ and $Q / N_0$ is finite, say of order $m = |Q / N_0| \ge 1$.
+Choose $k \ge m$ and an injective homomorphism $\varphi_k : \Alt(d_k) \hookrightarrow Q$, and consider the composite $\psi : \Alt(d_k) \xrightarrow{\varphi_k} Q \to Q / N_0$.
+Because $d_k = 2k + 5 \ge 5$, $\Alt(d_k)$ is simple, so $\ker\psi$ is either trivial or all of $\Alt(d_k)$.
+Since $|\Alt(d_k)| = d_k! / 2 > d_k > m = |Q / N_0|$, $\psi$ cannot be injective; thus $\ker\psi = \Alt(d_k)$, meaning $\varphi_k(\Alt(d_k)) \le N_0 \le L$.
+As subgroups of nilpotent groups are nilpotent and $\varphi_k$ is injective, $\Alt(d_k)$ is nilpotent.
+Since $\Alt(d_k)$ is nontrivial, its center $Z(\Alt(d_k))$ is therefore a nontrivial normal subgroup of $\Alt(d_k)$, forcing $Z(\Alt(d_k)) = \Alt(d_k)$, contradicting non-commutativity of $(0, 1, 2)$ and $(0, 1, 3)$ in $\Alt(d_k)$ (as $d_k \ge 5$).
+\end{proof}
+
+\begin{lemma}[Generation by consecutive $3$-cycles; \leandecl{alternating\_\allowbreak{}le\_\allowbreak{}of\_\allowbreak{}consec\_\allowbreak{}fin}{242}]\label{lem:consec}
+For every $n \ge 3$ and every subgroup $S \le \Sym(\{0, \dots, n - 1\})$ containing the $3$-cycle $(i, i + 1, i + 2)$ for all $0 \le i \le n - 3$, one has $\Alt(\{0, \dots, n - 1\}) \le S$.
+\end{lemma}
+
+\begin{proof}
+Since $\Alt(n)$ is generated by all $3$-cycles, it suffices to show $(a, b, c) \in S$ for all pairwise distinct $a, b, c$.
+First, induction on $j \ge 2$ gives $(0, 1, j) \in S$ for all $2 \le j < n$: the base $j = 2$ holds by hypothesis, for $j \ge 3$ one has $(j - 1, j, j + 1)(0, 1, j)(j - 1, j, j + 1)^{-1} = (0, 1, j + 1) \in S$, and for $j = 2$ one has $u := (0, 1, 2)(1, 2, 3)(0, 1, 2)^{-1} = (2, 0, 3) \in S$ and $u(0, 1, 2)u^{-1} = (3, 1, 0) = (0, 1, 3)^{-1} \in S$, whence $(0, 1, 3) \in S$.
+From $\{(0, 1, j) : 2 \le j < n\} \subseteq S$, every $3$-cycle $(0, b, c)$ with $2 \le b < c$ lies in $S$ via $(0, 1, b)^{-1}(0, 1, c)(0, 1, b) = (b, 0, c) = (0, b, c)^{-1}$ (and hence $(0, c, b) = (0, b, c)^{-1} \in S$ as well), and finally every $(a, b, c)$ with pairwise distinct $a, b, c \ge 1$ satisfies $(a, b, c) = (0, a, b)(0, a, c)(0, a, b)^{-1} \in S$.
+\end{proof}
+
+Form the unrestricted direct product $\mathcal{A} := \prod_{k=0}^{\infty} \Alt(\Z/d_k\Z)$ (\leandecl{Amb}{357}).
+Define $t, s \in \mathcal{A}$ (\leandecl{tAmb}{379}, \leandecl{sAmb}{381}) coordinatewise by
+\[
+  t_k(x) := x + 1 \pmod{d_k}, \qquad s_k := (0, 1, 2).
+\]
+Here $t_k = (0, 1, \dots, 2k + 4)$ is a product of $2k + 4$ (an even number of) transpositions and $s_k = (0, 1)(1, 2)$ is a $3$-cycle, so both lie in $\Alt(\Z/d_k\Z)$.
+Define the B.~H.~Neumann group $G := \langle t, s \rangle \le \mathcal{A}$ (\leandecl{G0}{384}), let $\pi_k : G \to \Alt(\Z/d_k\Z)$ be the $k$-th coordinate projection, and let $\iota_k : \Alt(\Z/d_k\Z) \hookrightarrow \mathcal{A}$ (\leandecl{inclAmb}{469}) be the $k$-th coordinate inclusion (trivial in all coordinates $j \ne k$).
+Define the normal subgroup (\leandecl{K0}{685})
+\[
+  K := \bigl\{g \in G : \{k \in \N : g_k \ne 1\} \text{ is finite}\bigr\} \trianglelefteq G.
+\]
+
+\begin{proposition}[Properties of $G$ and $K$]\label{prop:GK}
+\leavevmode
+\begin{enumerate}[label=\textup{(\roman*)},nosep]
+  \item $G$ is finitely generated \textup{(}\leandecl{fg\_\allowbreak{}G0}{390}\textup{)}, residually finite \textup{(}\leandecl{residuallyFinite\_\allowbreak{}G0}{410}\textup{)}, and each $\pi_k : G \to \Alt(\Z/d_k\Z)$ is surjective \textup{(}\leandecl{projG0\_\allowbreak{}surjective}{446}\textup{)}.
+  \item For each $k \in \N$, $\iota_k(\Alt(\Z/d_k\Z)) \le G$ \textup{(}\leandecl{inclAmb\_\allowbreak{}mem\_\allowbreak{}G0}{498}, \leandecl{inclG0}{663}\textup{)}; thus $K = \bigoplus_{k=0}^{\infty} \Alt(\Z/d_k\Z)$ and $G$ is not virtually nilpotent \textup{(}\leandecl{not\_\allowbreak{}virtuallyNilpotent\_\allowbreak{}G0}{680}\textup{)}.
+  \item For every subgroup $M \le K$ normalized by $G$, setting $I(M) := \{k \in \N : \iota_k(\Alt(\Z/d_k\Z)) \le M\}$, an element $g \in G$ lies in $M$ if and only if $g \in K$ and $g_k = 1$ for all $k \notin I(M)$ \textup{(}\leandecl{mem\_\allowbreak{}normal\_\allowbreak{}le\_\allowbreak{}K0\_\allowbreak{}iff}{746}\textup{)}.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(i) By definition $G = \langle t, s \rangle$ is $2$-generated.
+If $1 \ne g \in G$, then $g_k \ne 1$ for some $k \in \N$, so $\ker\pi_k \le G$ has finite index (since $\Alt(\Z/d_k\Z)$ is finite) and omits $g$; hence $G$ is residually finite.
+For every $k \in \N$ and $0 \le i \le d_k - 3$, we have $\pi_k(t^i s t^{-i}) = t_k^i (0, 1, 2) t_k^{-i} = (i, i + 1, i + 2)$, so $\pi_k(G) = \Alt(\Z/d_k\Z)$ by Lemma~\ref{lem:consec}.
+
+(ii) We prove $\iota_k(\Alt(\Z/d_k\Z)) \le G$ by strong induction on $k \in \N$.
+Put $m := 2k + 3$, $u := t^m s t^{-m} \in G$, and $c := s u s^{-1} u^{-1} \in G$.
+For every $j \in \N$, $u_j = (m \bmod d_j,\, (m + 1) \bmod d_j,\, (m + 2) \bmod d_j)$.
+\begin{itemize}[nosep]
+  \item If $j > k$, then $d_j = 2j + 5 \ge 2k + 7 = m + 4$, so $\{m, m + 1, m + 2\} = \{2k + 3, 2k + 4, 2k + 5\} \subset \{3, \dots, d_j - 1\}$ is disjoint from $\{0, 1, 2\}$; hence $s_j$ and $u_j$ commute and $c_j = 1$.
+  \item For $j = k$, $d_k = 2k + 5 = m + 2$, so $u_k = (2k + 3, 2k + 4, 0)$.
+  Evaluating at $1 \in \Z/d_k\Z$ gives $u_k^{-1}(1) = 1$, $s_k^{-1}(1) = 0$, $u_k(0) = 2k + 3$, and $s_k(2k + 3) = 2k + 3$ (as $2k + 3 \ge 3$), so $c_k(1) = 2k + 3 \ne 1$ and therefore $c_k \ne 1$.
+\end{itemize}
+By the induction hypothesis, $p := \prod_{j=0}^{k-1} \iota_j(c_j) \in G$, and comparing coordinates gives $p^{-1} c = \iota_k(c_k) \in G$.
+Now $S_k := \{a \in \Alt(\Z/d_k\Z) : \iota_k(a) \in G\}$ is a subgroup containing $c_k \ne 1$, and it is normal in $\Alt(\Z/d_k\Z)$: for any $b \in \Alt(\Z/d_k\Z)$, choosing $g \in G$ with $g_k = b$ by~(i) yields $\iota_k(b a b^{-1}) = g \iota_k(a) g^{-1} \in G$ whenever $a \in S_k$.
+By simplicity of $\Alt(\Z/d_k\Z)$ ($d_k \ge 5$), $S_k = \Alt(\Z/d_k\Z)$.
+Lemma~\ref{lem:alt-not-vn} then implies that $G$ is not virtually nilpotent.
+
+(iii) If $g \in K$ satisfies $g_k = 1$ for all $k \notin I(M)$, let $F \subset \N$ be the finite support $\{k : g_k \ne 1\} \subseteq I(M)$; then $g = \prod_{k \in F} \iota_k(g_k) \in M$.
+Conversely, suppose $g \in M$ and $g_k \ne 1$; we show $k \in I(M)$.
+Since $\Alt(\Z/d_k\Z)$ ($d_k \ge 5$) has trivial center, choose $b \in \Alt(\Z/d_k\Z)$ such that $a_0 := g_k b g_k^{-1} b^{-1} \ne 1$.
+By~(ii), $\iota_k(b) \in G$; since $M$ is normal in $G$, the commutator $\iota_k(a_0) = g \iota_k(b) g^{-1} \iota_k(b)^{-1}$ lies in $M$.
+Thus $\{a \in \Alt(\Z/d_k\Z) : \iota_k(a) \in M\}$ is a nontrivial normal subgroup of the simple group $\Alt(\Z/d_k\Z)$ (by surjectivity of $\pi_k$), so it equals $\Alt(\Z/d_k\Z)$ and $k \in I(M)$.
+\end{proof}
+
+\section{The Quotient \texorpdfstring{$G / K \cong \Altfin(\Z) \rtimes \Z$}{G / K = Alt\_fin(Z) rtimes Z}}\label{sec:hz}
+
+In the full symmetric group $\Sym(\Z)$, define the unit shift $t_{\Z}(z) := z + 1$ and the $3$-cycle $s_{\Z} := (0, 1, 2)$ (\leandecl{tZ}{806}, \leandecl{sZ}{808}).
+Set $H := \langle t_{\Z}, s_{\Z} \rangle \le \Sym(\Z)$ (\leandecl{HZ}{833}), and let $A_{\Z} \le \Sym(\Z)$ (\leandecl{AZ}{840}) be the subgroup generated by all $3$-cycles $(a, b, c)$ ($a, b, c \in \Z$ pairwise distinct), i.e., the finitary alternating group $\Altfin(\Z)$.
+
+\begin{lemma}[Structure of $A_{\Z}$ and $H$]\label{lem:HZ}
+\leavevmode
+\begin{enumerate}[label=\textup{(\roman*)},nosep]
+  \item $A_{\Z}$ is an infinite simple group \textup{(}\leandecl{isSimpleGroup\_\allowbreak{}AZ}{952}, \leandecl{infinite\_\allowbreak{}AZ}{999}\textup{)} contained as a normal subgroup in $H$ \textup{(}\leandecl{AZ\_\allowbreak{}le\_\allowbreak{}HZ}{1011}\textup{)}, and every $h \in H$ factors as $h = a t_{\Z}^d$ for some $a \in A_{\Z}$ and $d \in \Z$ \textup{(}\leandecl{HZ\_\allowbreak{}decomp}{1083}\textup{)}.
+  \item $H$ is neither residually finite \textup{(}\leandecl{not\_\allowbreak{}residuallyFinite\_\allowbreak{}HZ}{1128}\textup{)} nor virtually nilpotent \textup{(}\leandecl{not\_\allowbreak{}virtuallyNilpotent\_\allowbreak{}HZ}{1174}\textup{)}.
+  \item \emph{Normal subgroup dichotomy} \textup{(}\leandecl{normal\_\allowbreak{}HZ\_\allowbreak{}dichotomy}{1199}\textup{)}: for every normal subgroup $\overline{N} \trianglelefteq H$, either $\overline{N} = 1$ or $A_{\Z} \le \overline{N}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(i) For each integer $M \ge 2$, the permutations of the finite interval $I_M := [-M, M] \cap \Z$ (of size $2M + 1 \ge 5$) extended by the identity outside $I_M$ embed $\Alt(I_M)$ into $A_{\Z}$, and $A_{\Z} = \bigcup_{M \ge 2} \Alt(I_M)$ (since every finite product of $3$-cycles is supported in some $I_M$ and is even).
+Thus $A_{\Z}$ is infinite (for instance via $(0, 1, n + 2)$ for $n \in \N$) and simple: given $1 \ne N \trianglelefteq A_{\Z}$ with $1 \ne x \in N$ and any $y \in A_{\Z}$, choose $M \ge 2$ with $x, y \in \Alt(I_M)$; then $N \cap \Alt(I_M)$ is a nontrivial normal subgroup of the simple group $\Alt(I_M)$, so $y \in \Alt(I_M) \le N$.
+Clearly $A_{\Z}$ is normalized by all of $\Sym(\Z)$.
+For every $M \ge 2$, $H$ contains $t_{\Z}^z s_{\Z} t_{\Z}^{-z} = (z, z + 1, z + 2)$ for all $-M \le z \le M - 2$, so $\Alt(I_M) \le H$ by Lemma~\ref{lem:consec} and hence $A_{\Z} \le H$.
+Finally, $\{a t_{\Z}^d : a \in A_{\Z},\, d \in \Z\}$ is a subgroup of $H$ (using $t_{\Z}^d a' = (t_{\Z}^d a' t_{\Z}^{-d}) t_{\Z}^d$ with $t_{\Z}^d a' t_{\Z}^{-d} \in A_{\Z}$) containing both $t_{\Z}$ and $s_{\Z}$, so it equals $H$.
+
+(ii) If $H$ were residually finite, there would exist a finite-index subgroup $L \le H$ with $s_{\Z} \notin L$ (as $s_{\Z}(0) = 1 \ne 0$).
+Passing to the normal core of $L \cap A_{\Z}$ in $A_{\Z}$ produces a finite-index normal subgroup $M \trianglelefteq A_{\Z}$ with $s_{\Z} \notin M$; since $A_{\Z}$ is infinite, $M \ne 1$, so simplicity of $A_{\Z}$ forces $M = A_{\Z}$, contradicting $s_{\Z} \in A_{\Z}$.
+Also $\Alt(d_k) \cong \Alt([-k - 2, k + 2] \cap \Z) \hookrightarrow A_{\Z} \le H$ for all $k \in \N$, so $H$ is not virtually nilpotent by Lemma~\ref{lem:alt-not-vn}.
+
+(iii) Let $\overline{N} \trianglelefteq H$.
+Then $\overline{N} \cap A_{\Z} \trianglelefteq A_{\Z}$, so by simplicity of $A_{\Z}$ either $A_{\Z} \le \overline{N}$ or $\overline{N} \cap A_{\Z} = 1$.
+Assume $\overline{N} \cap A_{\Z} = 1$ and suppose for contradiction that $1 \ne h \in \overline{N}$.
+Write $h = a t_{\Z}^d$ with $a \in A_{\Z}$ and $d \in \Z$; since $h \notin A_{\Z}$, we have $d \ne 0$.
+Choose $M \ge 2$ such that $a$ fixes every integer $z$ with $|z| > M$, set $z_0 := M + |d| + 1$, and consider the $3$-cycle $\gamma := (z_0, z_0 + 1, z_0 + 2) \in A_{\Z} \le H$.
+By normality of both $\overline{N}$ and $A_{\Z}$ in $H$, the commutator $[h, \gamma] = (h \gamma h^{-1}) \gamma^{-1}$ lies in $\overline{N} \cap A_{\Z} = 1$, so $h \gamma h^{-1} = \gamma$.
+However, for $j \in \{0, 1, 2\}$, we have $z_0 + j + d \ge M + 1 > M$, so $a(z_0 + j + d) = z_0 + j + d$ and $h(z_0 + j) = z_0 + j + d$.
+Hence $h \gamma h^{-1} = (z_0 + d, z_0 + d + 1, z_0 + d + 2)$ has support $\{z_0 + d, z_0 + d + 1, z_0 + d + 2\} \ne \{z_0, z_0 + 1, z_0 + 2\}$ (as $d \ne 0$), so $h \gamma h^{-1} \ne \gamma$, a contradiction.
+\end{proof}
+
+\begin{proposition}[Exact sequence $1 \to K \to G \to H \to 1$; \leandecl{list\_\allowbreak{}word\_\allowbreak{}props}{1523}, \leandecl{evalG0\_\allowbreak{}mem\_\allowbreak{}K0\_\allowbreak{}iff}{1657}, \leandecl{toHZ}{1728}, \leandecl{toHZ\_\allowbreak{}surjective}{1755}, \leandecl{toHZ\_\allowbreak{}ker}{1759}]\label{prop:exact}
+Sending $t \mapsto t_{\Z}$ and $s \mapsto s_{\Z}$ yields a well-defined surjective homomorphism $\pi_H : G \to H$ with $\ker\pi_H = K$, so $G / K \cong H$.
+\end{proposition}
+
+\begin{proof}
+Let $F_2$ be the free group on two generators $\{e_0, e_1\}$, represented by finite words $w$ of length $L = |w|$ in $\{e_0^{\pm 1}, e_1^{\pm 1}\}$, and let $\mathrm{ev}_G : F_2 \to G$ and $\mathrm{ev}_H : F_2 \to H$ send $(e_0, e_1)$ to $(t, s)$ and $(t_{\Z}, s_{\Z})$, respectively.
+Denote by $\delta(w) \in \Z$ the total exponent sum of $e_0$ in $w$.
+By straightforward simultaneous induction on $L = |w|$, every word $w$ satisfies three bounds:
+\begin{enumerate}[label=\textup{(\alph*)},nosep]
+  \item \emph{Displacement on $\Z$}: $|\mathrm{ev}_H(w)(z) - z| \le 2L$ for all $z \in \Z$, and $\mathrm{ev}_H(w)(z) = z + \delta(w)$ whenever $z > L + 2$ (as each generator changes an integer by at most~$2$, and when $z > L + 2$ no suffix reaches $\{0, 1, 2\}$);
+  \item \emph{Central window on $\Z/d_k\Z$}: for all $k \in \N$ and $z \in \Z$ with $|z| + 2L \le k + 1$, one has $\mathrm{ev}_G(w)_k(z \bmod d_k) = \mathrm{ev}_H(w)(z) \bmod d_k$ (since along every suffix the intermediate value $z'$ satisfies $|z'| \le k + 1 < k + 2 = (d_k - 1)/2$, where $\{0, 1, 2\}$ and $z' \mapsto z' + 1$ match modulo $d_k$ without wraparound);
+  \item \emph{Outer window on $\Z/d_k\Z$}: for all $k \in \N$ and $z \in \Z$ with $L + 2 < z$ and $z + L < d_k$, one has $\mathrm{ev}_G(w)_k(z \bmod d_k) = (z + \delta(w)) \bmod d_k$ (since along every suffix the intermediate value stays strictly between $2$ and $d_k$, fixed by $s_k^{\pm 1}$).
+\end{enumerate}
+
+We deduce that $\mathrm{ev}_G(w) \in K$ if and only if $\mathrm{ev}_H(w) = 1$.
+If $\mathrm{ev}_G(w) \in K$, given any $z \in \Z$, pick $k$ sufficiently large that $\mathrm{ev}_G(w)_k = 1$ and $|z| + 2L \le k + 1$; then~(b) gives $\mathrm{ev}_H(w)(z) \equiv z \pmod{d_k}$, and since $|\mathrm{ev}_H(w)(z) - z| \le 2L < d_k$ by~(a) we obtain $\mathrm{ev}_H(w)(z) = z$.
+Conversely, suppose $\mathrm{ev}_H(w) = 1$.
+Evaluating~(a) at $z = L + 3$ gives $\delta(w) = 0$.
+Let $k \ge 3L + 4$ and let $x \in \{0, \dots, d_k - 1\}$.
+Represent $x$ by $z = x$ if $x \le k + 2$ and by $z = x - d_k \in [-(k + 2), -1]$ otherwise: if $|z| \le k + 1 - 2L$, then~(b) and $\mathrm{ev}_H(w)(z) = z$ give $\mathrm{ev}_G(w)_k(x) = x$; otherwise $x \in (k + 1 - 2L,\, d_k - (k + 1 - 2L))$, and since $k + 1 - 2L \ge L + 5 > L + 2$ we have $L + 2 < x$ and $x + L < d_k$, so~(c) with $\delta(w) = 0$ gives $\mathrm{ev}_G(w)_k(x) = x$.
+Thus $\mathrm{ev}_G(w)_k = 1$ for all $k \ge 3L + 4$, so $\mathrm{ev}_G(w) \in K$.
+
+In particular, $\ker\mathrm{ev}_G \le \mathrm{ev}_G^{-1}(K) = \ker\mathrm{ev}_H$, so $\mathrm{ev}_H$ descends through the surjection $\mathrm{ev}_G : F_2 \to G$ to a surjective homomorphism $\pi_H : G \to H$ with $\ker\pi_H = K$.
+\end{proof}
+
+\section{Classification of Normal Subgroups and Proof of Theorem~\ref{thm:main}}\label{sec:classify}
+
+\begin{lemma}[Finite-by-cyclic groups are virtually nilpotent; \leandecl{virtuallyNilpotent\_\allowbreak{}of\_\allowbreak{}finite\_\allowbreak{}by\_\allowbreak{}cyclic}{1802}]\label{lem:fin-cyc}
+Let $Q$ be a group containing a finite normal subgroup $M \trianglelefteq Q$ such that $Q / M$ is cyclic.
+Then $Q$ is virtually abelian, and in particular virtually nilpotent.
+\end{lemma}
+
+\begin{proof}
+Conjugation defines a homomorphism $\theta : Q \to \Aut(M)$, where $\Aut(M)$ is finite because $M$ is finite.
+Its kernel $C := \ker\theta = C_Q(M)$ therefore has finite index in $Q$.
+We verify that $C$ is abelian (hence nilpotent of class at most~$1$).
+Choose $q_0 \in Q$ whose coset generates $Q / M$.
+The image of $C$ in the cyclic group $Q / M = \langle q_0 M \rangle$ is a subgroup of a cyclic group, hence cyclic: there exists $c_0 \in C$ such that for every $c \in C$ there exist $n \in \Z$ and $m \in M$ with $c = c_0^n m$ (and then $m = c_0^{-n} c$ commutes with $M$ since both $c_0$ and $c$ belong to $C = C_Q(M)$).
+For any $c_1 = c_0^{n_1} m_1$ and $c_2 = c_0^{n_2} m_2$ in $C$ (with $m_1, m_2 \in M$), the elements $m_1, m_2 \in M$ commute with $c_0$, with each other, and with all powers of $c_0$, so $c_1 c_2 = c_0^{n_1 + n_2} m_1 m_2 = c_0^{n_2 + n_1} m_2 m_1 = c_2 c_1$.
+\end{proof}
+
+\begin{proposition}[No residually finite JNVN quotient of $G$; \leandecl{no\_\allowbreak{}rf\_\allowbreak{}jnvn\_\allowbreak{}quotient\_\allowbreak{}G0}{1920}]\label{prop:no-rf-jnvn}
+For every normal subgroup $N \trianglelefteq G$, if $G / N$ is just non-virtually-nilpotent, then $N = K$ and $G / N$ is not residually finite.
+\end{proposition}
+
+\begin{proof}
+Let $N \trianglelefteq G$ with $G / N$ JNVN, and let $q_N : G \to G / N$ be the quotient map.
+Set $\overline{N} := \pi_H(N) \trianglelefteq H$ (normal since $\pi_H$ is surjective by Proposition~\ref{prop:exact}).
+Because $N \cap K \le K$ is normalized by $G$, Proposition~\ref{prop:GK}(iii) sets $I := \{k \in \N : \iota_k(\Alt(\Z/d_k\Z)) \le N\}$ and identifies
+\begin{equation}\label{eq:NK-support}
+  N \cap K = \bigl\{u \in K : u_k = 1 \text{ for all } k \notin I\bigr\}.
+\end{equation}
+By Lemma~\ref{lem:HZ}(iii), either $\overline{N} = 1$ or $A_{\Z} \le \overline{N}$.
+
+\smallskip
+\noindent\emph{Case 1: $\overline{N} = 1$.}
+Then $N \le \ker\pi_H = K$.
+\begin{itemize}[nosep]
+  \item \emph{Subcase 1a: $I = \N$.} By~\eqref{eq:NK-support}, $K \le N$, so $N = K$.
+  Proposition~\ref{prop:exact} then gives $G / N = G / K \cong H$, which is not residually finite by Lemma~\ref{lem:HZ}(ii).
+  \item \emph{Subcase 1b: there exists $k_0 \in \N \setminus I$.}
+  Put $S_{k_0} := \iota_{k_0}(\Alt(\Z/d_{k_0}\Z)) \trianglelefteq G$ (normal since $S_{k_0}$ depends only on coordinate $k_0$), and let $N' := N \cdot S_{k_0} \trianglelefteq G$.
+  Since $k_0 \notin I$, the image $q_N(S_{k_0}) = N' / N$ is a nontrivial normal subgroup of $G / N$, and $(G / N) / (N' / N) \cong G / N'$.
+  Because $N \le K$ and $S_{k_0} \le K$, we have $N' \le K = \ker\pi_H$, so $\pi_H$ factors as a surjection $G / N' \twoheadrightarrow H$.
+  Since virtual nilpotence passes to surjective images (\leandecl{virtuallyNilpotent\_\allowbreak{}of\_\allowbreak{}surjective}{75}) and $H$ is not virtually nilpotent (Lemma~\ref{lem:HZ}(ii)), $G / N'$ is not virtually nilpotent, contradicting that $G / N$ is JNVN.
+\end{itemize}
+
+\smallskip
+\noindent\emph{Case 2: $A_{\Z} \le \overline{N}$.}
+Put $J := \N \setminus I$.
+\begin{itemize}[nosep]
+  \item \emph{Subcase 2a: $J$ is finite.}
+  Set $M := q_N(K) \trianglelefteq G / N$.
+  For every $u \in K$, factoring out the coordinates in $I$ (which lie in $N$ by definition of $I$) shows that $q_N(u) = q_N\bigl(\prod_{k \in J} \iota_k(u_k)\bigr)$, so $M$ is a surjective image of the finite group $\prod_{k \in J} \Alt(\Z/d_k\Z)$ and is therefore finite.
+  Moreover, $(G / N) / M \cong G / (N K) \cong H / \overline{N}$.
+  By Lemma~\ref{lem:HZ}(i), every $h \in H$ has the form $a t_{\Z}^d$ with $a \in A_{\Z} \le \overline{N}$ and $d \in \Z$, so $h \overline{N} = (t_{\Z} \overline{N})^d$; hence $(G / N) / M$ is cyclic.
+  By Lemma~\ref{lem:fin-cyc}, $G / N$ is virtually nilpotent, contradicting that $G / N$ is JNVN.
+  \item \emph{Subcase 2b: $J$ is infinite.}
+  Choose $k_0 \in J$ and again form $N' := N \cdot \iota_{k_0}(\Alt(\Z/d_{k_0}\Z)) \trianglelefteq G$, so $N' / N$ is a nontrivial normal subgroup of $G / N$ with quotient isomorphic to $G / N'$.
+  Because $J$ is infinite, for every $K_0 \in \N$ there exists $k \in J \setminus \{k_0\}$ with $k \ge K_0$.
+  We claim the homomorphism $q_{N'} \circ \iota_k : \Alt(\Z/d_k\Z) \to G / N'$ is injective: if $\iota_k(a) \in N'$, then $\iota_k(a) = u \cdot \iota_{k_0}(b)$ for some $u \in N$ and $b \in \Alt(\Z/d_{k_0}\Z)$, so $u = \iota_k(a)\,\iota_{k_0}(b)^{-1} \in N \cap K$; since $k \ne k_0$, the $k$-th coordinate of $u$ equals $a$, and since $k \notin I$, equation~\eqref{eq:NK-support} forces $a = u_k = 1$.
+  By Lemma~\ref{lem:alt-not-vn}, $G / N'$ is not virtually nilpotent, again contradicting that $G / N$ is JNVN. \qedhere
+\end{itemize}
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Note first that $G \in \mathcal{U}_0$ lives in the base universe (\lcode{Type 0}).
+Given any universe $\mathcal{U}$ (\lcode{Type u}), let $G_{\mathcal{U}} \in \mathcal{U}$ be an isomorphic lift of $G$ (via \lcode{ULift}) with group isomorphism $e : G_{\mathcal{U}} \xrightarrow{\sim} G$.
+Because finite generation, residual finiteness, virtual nilpotence, and the JNVN property are all preserved under group isomorphisms across universes (\leandecl{virtuallyNilpotent\_\allowbreak{}congr}{89}, \leandecl{residuallyFinite\_\allowbreak{}of\_\allowbreak{}mulEquiv}{94}, \leandecl{justNonVirtuallyNilpotent\_\allowbreak{}of\_\allowbreak{}mulEquiv}{105}), Proposition~\ref{prop:GK}(i)--(ii) shows that $G_{\mathcal{U}}$ is finitely generated, residually finite, and not virtually nilpotent.
+If there existed $N \trianglelefteq G_{\mathcal{U}}$ with $G_{\mathcal{U}} / N$ residually finite and JNVN, then $N_0 := e(N) \trianglelefteq G$ would satisfy $G_{\mathcal{U}} / N \cong G / N_0$, making $G / N_0$ both residually finite and JNVN, contradicting Proposition~\ref{prop:no-rf-jnvn}.
+(Note also that $G / K \cong H$ is indeed JNVN: by Lemma~\ref{lem:HZ}(ii)--(iii), $H$ is not virtually nilpotent and every nontrivial quotient $H / \overline{N}$ has $A_{\Z} \le \overline{N}$ and is therefore cyclic, hence abelian; thus $G / K$ is the unique JNVN quotient of $G$.)
+\end{proof}
+
+\section{Concluding Remarks and Lean 4 Formalization}\label{sec:remarks}
+
+\begin{remark}[Virtual versus non-virtual properties and just-infinite quotients]\label{rem:contrasts}
+Because Lemma~\ref{lem:fin-cyc} actually proves that finite-by-cyclic groups are virtually abelian while neither $H$ nor any group containing $\Alt(d_k)$ for infinitely many $k$ is virtually solvable, Proposition~\ref{prop:no-rf-jnvn} shows simultaneously that $G / K \cong \Altfin(\Z) \rtimes \Z$ is the unique \emph{just non-virtually-abelian}, \emph{just non-virtually-nilpotent}, and \emph{just non-virtually-solvable} quotient of $G$; hence $G$ admits no residually finite quotient of any of these three kinds.
+By contrast:
+\begin{itemize}[nosep]
+  \item for the \emph{non-virtual} properties, $G$ admits infinitely many finite simple (hence residually finite) quotients $\Alt(2k + 5)$, each of which is just non-abelian, just non-nilpotent, and just non-solvable (but finite, and so virtually trivial);
+  \item for \emph{finiteness} (i.e., virtually trivial groups), $G$ admits the residually finite just-infinite quotient $G / \pi_H^{-1}(A_{\Z}) \cong \Z$ (compare Wilson~\cite{Wilson1971} and Grigorchuk~\cite{Grigorchuk2000}).
+\end{itemize}
+\end{remark}
+
+\begin{remark}[The residually solvable variant]\label{rem:open}
+Since each factor $\Alt(2k + 5)$ is non-abelian simple, our counterexample $G$ is residually finite (indeed residually finite-alternating) but not residually solvable: its solvable residual equals $\pi_H^{-1}(A_{\Z})$, with abelian quotient $\Z$.
+While Theorem~\ref{thm:main} completely answers the stated question of~\cite{MO513767}, it remains an interesting open problem whether every finitely generated non-virtually-nilpotent group that is \emph{both} residually finite and residually solvable (or residually nilpotent / residually finite-$p$) must admit a residually finite JNVN quotient.
+\end{remark}
+
+\subsection*{Formal verification in Lean~4}
+All definitions, lemmas, propositions, and the main theorem of Sections~\ref{sec:intro}--\ref{sec:classify} are formally verified in Lean~4 against Mathlib in the self-contained 2,154-line module \lcode{Mathoverflow513767.lean} (namespace \lcode{Mathoverflow513767}), using 13 targeted Mathlib imports (only 3 public imports) and paired with the 34-line specification \lcode{Challenge.lean} for mechanical verification by \lcode{comparator}.
+The formalization uses zero \lcode{sorry}, zero custom axioms, zero \lcode{decide} or \lcode{native\_decide} calls, and zero heartbeat-limit overrides; \lcode{\#print axioms} confirms that \lcode{mathoverflow\_513767} depends strictly on \lcode{propext}, \lcode{Classical.choice}, and \lcode{Quot.sound}.
+Table~\ref{tab:lean} records the declaration-level alignment.
+
+\begin{table}[htb]
+\centering
+\caption{Correspondence between paper statements and Lean~4 declarations in \lcode{Mathoverflow513767.lean}.}\label{tab:lean}
+\small
+\begin{tabular}{@{}llr@{}}
+\toprule
+Paper reference & Lean~4 declaration (\lcode{Mathoverflow513767.*}) & Line \\
+\midrule
+Definitions & \lcode{VirtuallyNilpotent}, \lcode{JustNonVirtuallyNilpotent} & 46, 50 \\
+Lemma~\ref{lem:alt-not-vn} & \lcode{not\_virtuallyNilpotent\_of\_injective\_alt} & 129 \\
+Lemma~\ref{lem:consec} & \lcode{alternating\_le\_of\_consec\_fin} & 242 \\
+Proposition~\ref{prop:GK}(i) & \lcode{G0}, \lcode{fg\_G0}, \lcode{residuallyFinite\_G0}, \lcode{projG0\_surjective} & 384, 390, 410, 446 \\
+Proposition~\ref{prop:GK}(ii) & \lcode{inclAmb\_mem\_G0}, \lcode{not\_virtuallyNilpotent\_G0} & 498, 680 \\
+Proposition~\ref{prop:GK}(iii) & \lcode{K0}, \lcode{mem\_normal\_le\_K0\_iff} & 685, 746 \\
+Lemma~\ref{lem:HZ}(i) & \lcode{HZ}, \lcode{AZ}, \lcode{isSimpleGroup\_AZ}, \lcode{HZ\_decomp} & 833, 840, 952, 1083 \\
+Lemma~\ref{lem:HZ}(ii)--(iii) & \lcode{not\_residuallyFinite\_HZ}, \lcode{normal\_HZ\_dichotomy} & 1128, 1199 \\
+Proposition~\ref{prop:exact} & \lcode{list\_word\_props}, \lcode{evalG0\_mem\_K0\_iff}, \lcode{toHZ\_ker} & 1523, 1657, 1759 \\
+Lemma~\ref{lem:fin-cyc} & \lcode{virtuallyNilpotent\_of\_finite\_by\_cyclic} & 1802 \\
+Proposition~\ref{prop:no-rf-jnvn} & \lcode{no\_rf\_jnvn\_quotient\_G0} & 1920 \\
+Theorem~\ref{thm:main} & \lcode{mathoverflow\_513767} & 2107 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{Acknowledgments}
+Proof discovery, Lean~4 formalization, and manuscript preparation were carried out collaboratively by the first author and Gemini (Google DeepMind), with every theorem independently checked by the Lean~4 kernel and \lcode{comparator}.
+
+\begin{thebibliography}{99}
+
+\bibitem{Breuillard2007}
+E.~Breuillard, \emph{On uniform exponential growth for solvable groups}, Pure Appl.\ Math.\ Q.\ \textbf{3} (2007), no.~4, 949--967.
+
+\bibitem{MO513767}
+ghc1997, \emph{Just non-virtually-nilpotent quotients in residually finite groups}, MathOverflow question~513767 (2026), \url{https://mathoverflow.net/questions/513767} (cross-posted as Mathematics Stack Exchange question~5144915, \url{https://math.stackexchange.com/questions/5144915}).
+
+\bibitem{Grigorchuk2000}
+R.~I.~Grigorchuk, \emph{Just infinite branch groups}, in \emph{New Horizons in Pro-$p$ Groups} (M.~du~Sautoy, D.~Segal, and A.~Shalev, eds.), Progr.\ Math., vol.~184, Birkh\"auser, Boston, 2000, pp.~121--179.
+
+\bibitem{Groves1971}
+J.~R.~J.~Groves, \emph{Soluble groups with every proper quotient polycyclic}, Illinois J.\ Math.\ \textbf{15} (1971), 553--565.
+
+\bibitem{Hall1959}
+P.~Hall, \emph{On the finiteness of certain soluble groups}, Proc.\ London Math.\ Soc.\ (3) \textbf{9} (1959), 595--622.
+
+\bibitem{KlopschQuick2023}
+B.~Klopsch and M.~Quick, \emph{The structure of groups with all proper quotients virtually nilpotent}, Pacific J.\ Math.\ \textbf{325} (2023), no.~1, 147--189.
+
+\bibitem{KOS2002}
+L.~A.~Kurdachenko, J.~Otal, and I.~Ya.~Subbotin, \emph{Groups with Prescribed Quotient Groups and Associated Module Theory}, Series in Algebra, vol.~8, World Scientific, River Edge, NJ, 2002.
+
+\bibitem{McCarthy1968}
+D.~McCarthy, \emph{Infinite groups whose proper quotients are finite.~I}, Comm.\ Pure Appl.\ Math.\ \textbf{21} (1968), 545--562.
+
+\bibitem{Neumann1937}
+B.~H.~Neumann, \emph{Some remarks on infinite groups}, J.\ London Math.\ Soc.\ \textbf{12} (1937), no.~2, 120--127.
+
+\bibitem{Newman1960}
+M.~F.~Newman, \emph{On a class of metabelian groups}, Proc.\ London Math.\ Soc.\ (3) \textbf{10} (1960), 354--364.
+
+\bibitem{Reid2010}
+C.~D.~Reid, \emph{On the structure of just infinite profinite groups}, J.\ Algebra \textbf{324} (2010), no.~9, 2249--2261.
+
+\bibitem{Reid2012}
+C.~D.~Reid, \emph{Inverse system characterizations of the (hereditarily) just infinite property in profinite groups}, Bull.\ Lond.\ Math.\ Soc.\ \textbf{44} (2012), no.~3, 413--425.
+
+\bibitem{Segal2009}
+D.~Segal, \emph{Words: Notes on Verbal Width in Groups}, London Math.\ Soc.\ Lecture Note Ser., vol.~361, Cambridge University Press, Cambridge, 2009.
+
+\bibitem{Wilson1971}
+J.~S.~Wilson, \emph{Groups with every proper quotient finite}, Proc.\ Cambridge Philos.\ Soc.\ \textbf{69} (1971), 373--391.
+
+\end{thebibliography}
+
+\end{document}

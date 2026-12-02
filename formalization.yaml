@@ -1,0 +1,105 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Residually Finite Groups Without Residually Finite Just Non-Virtually-Nilpotent Quotients (MathOverflow 513767)"
+  description: >-
+    Unconditional, universe-polymorphic Lean 4 disproof of MathOverflow question
+    513767 (2026; cross-posted as Mathematics Stack Exchange question 5144915),
+    with companion AMS LaTeX paper in paper/mathoverflow_513767.tex. Proves
+    across every universe level Type u that there exists a 2-generated,
+    residually finite, non-virtually-nilpotent group G (a B. H. Neumann
+    twisted-alternating subgroup of prod_{k >= 0} Alt(2k + 5)) admitting no
+    residually finite just non-virtually-nilpotent quotient: G contains the
+    restricted direct sum K = oplus_{k >= 0} Alt(2k + 5), its quotient G / K is
+    isomorphic to Alt_fin(Z) rtimes Z (which is not residually finite), and a
+    complete classification of normal subgroups of G shows G / K is the unique
+    just non-virtually-nilpotent quotient of G.
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+
+classification:
+  arxiv: ["math.GR"]
+  msc2020: ["20E26", "20F18", "20E07", "20B07"]
+
+sources:
+  - title: "A Finitely Generated Residually Finite Group with No Residually Finite Just Non-Virtually-Nilpotent Quotient: A Disproof of MathOverflow Question 513767"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/mathoverflow_513767.tex"
+    relationship: "other"
+    note: "Original complete normal-subgroup and JNVN-quotient analysis of a 2-generated B. H. Neumann twisted-alternating group refuting MathOverflow 513767, with standalone AMS LaTeX exposition (paper/mathoverflow_513767.tex, paper/mathoverflow_513767.pdf)."
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "Just non-virtually-nilpotent quotients in residually finite groups"
+    contributors:
+      - name: "ghc1997"
+        role: "problem-proposer"
+    id: "https://mathoverflow.net/questions/513767"
+    type: "web post"
+    location: "https://mathoverflow.net/questions/513767"
+    relationship: "background"
+    note: "MathOverflow question 513767 (2026; cross-posted as Mathematics Stack Exchange question 5144915) asking whether every finitely generated, residually finite, non-virtually-nilpotent group admits a residually finite just non-virtually-nilpotent quotient."
+    license: "CC-BY-SA-4.0"
+    author_endorsement: "not-contacted"
+  - title: "Some remarks on infinite groups"
+    authors:
+      - "Bernhard H. Neumann"
+    id: "https://doi.org/10.1112/jlms/s1-12.2.120"
+    type: "article"
+    location: "Journal of the London Mathematical Society 12 (1937), no. 2, 120-127"
+    relationship: "background"
+    note: "Classical source introducing 2-generated diagonal subgroups of infinite Cartesian products of finite alternating groups."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+
+status:
+  scope: >-
+    Complete, self-contained, unconditional universe-polymorphic disproof of
+    MathOverflow question 513767 (and Mathematics Stack Exchange question
+    5144915) across every universe Type u. The variant in which G is
+    additionally assumed residually solvable remains open and is explicitly
+    noted in the paper.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Gemini"]
+      framework: "Google DeepMind multi-agent proving harness"
+      tool_setup: "Gemini multi-agent system constructing the B. H. Neumann alternating counterexample, two-window free-group quotient identification, and normal-subgroup classification in Lean 4, with independent referee and comparator verification and companion LaTeX paper authoring."
+      cost:
+        wall_time: "approximately 45 minutes end-to-end"
+        spend_usd: "not tracked"
+        hardware: "cloud compute"
+      prompting_notes: "Problem sourced from MathOverflow question 513767; formalized over 13 targeted Mathlib imports without sorry, decide, native_decide, maxHeartbeats overrides, or non-standard axioms."
+  spend_usd: "not tracked"
+  notes: "Human author directed problem selection, prior-art verification, and submission review; Gemini agents established the JNVN quotient classification, wrote Mathoverflow513767.lean, and prepared paper/mathoverflow_513767.tex."
+
+fidelity:
+  divergences: "none known"
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: "Verified via the Lean 4 kernel and comparator against a 34-line Challenge.lean across all universes Type u (zero sorry, zero decide or native_decide, zero maxHeartbeats overrides, strictly standard axioms propext, Classical.choice, Quot.sound), verbatim fidelity audit against MathOverflow question 513767, and programmatic declaration-level alignment check against paper/mathoverflow_513767.tex."
+
+alignment:
+  namespace: "Mathoverflow513767"
+  statements:
+    - source: "Theorem 1.1 (paper/mathoverflow_513767.tex); universe-polymorphic disproof of MathOverflow 513767"
+      lean: "Mathoverflow513767.mathoverflow_513767"
+      module: "Mathoverflow513767"
+      status: "proved"
+      note: "Proves across every universe Type u that not every finitely generated, residually finite, non-virtually-nilpotent group G admits a normal subgroup N with G / N both residually finite and just non-virtually-nilpotent."
+
+acknowledgements: "Built with Lean 4 and Mathlib by the mathlib community. Problem statement sourced from MathOverflow question 513767 (asked by ghc1997)."
