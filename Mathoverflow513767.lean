@@ -1504,7 +1504,7 @@ private lemma letter_props (p : Fin 2 × Bool) :
     refine ⟨by simp, ?_, ?_, fun k z hz => by simpa [sAmb] using sCoord_modFin_near hz,
       fun k z h1 h2 => by simpa [sAmb] using sCoord_modFin_mid h1 h2 true⟩
     · intro z
-      dsimp only [sZ, cond_true]
+      change |(threeCycle 0 1 2) z - z| ≤ 2
       by_cases h0 : z = 0
       · subst h0; rw [threeCycle_apply_first (by omega) (by omega)]; norm_num
       · by_cases h1 : z = 1
